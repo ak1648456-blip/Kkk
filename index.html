@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini CRM Dialer</title>
+<style>
+body{
+  font-family: Arial;
+  background:#111;
+  color:white;
+  text-align:center;
+}
+input, select, button{
+  padding:10px;
+  margin:8px;
+  width:90%;
+  font-size:16px;
+}
+button{
+  background:gold;
+  border:none;
+  font-weight:bold;
+}
+#clientBox{
+  margin-top:20px;
+}
+</style>
+</head>
+<body>
+
+<h2>Mini CRM Dialer</h2>
+
+<input type="text" id="clientCode" placeholder="Enter Client Code">
+<button onclick="searchClient()">Search</button>
+
+<div id="clientBox" style="display:none;">
+  <h3 id="clientName"></h3>
+  <p id="clientNumber"></p>
+
+  <button onclick="makeCall()">Call Now</button>
+
+  <br>
+
+  <select id="feedback">
+    <option value="">Select Feedback</option>
+    <option>Interested</option>
+    <option>Not Interested</option>
+    <option>Will Let You Know</option>
+    <option>Call Back Later</option>
+    <option>Switch Off</option>
+    <option>Busy</option>
+    <option>Wrong Number</option>
+    <option>Ringing No Answer</option>
+  </select>
+
+  <select id="status">
+    <option value="">Select Status</option>
+    <option>Hot</option>
+    <option>Warm</option>
+    <option>Cold</option>
+    <option>Follow Up</option>
+  </select>
+
+  <button onclick="submitCall()">Submit</button>
+</div>
+
+<script>
+
+const scriptURL = "https://script.google.com/macros/s/AKfycbzm51FeBqIhG4cB0hneraHwUQ2huDGia3DTQUV2-a6tsllxpzHA6Qyc-1HKSkYW1Q1O/exec";
+
+let currentName = "";
+let currentNumber = "";
+let startTime = "";
+
+function searchClient(){
+  let code = document.getElementById("clientCode").value;
+
+  fetch(scriptURL + "?action=getClient&code=" + code)
+  .then(res => res.json())
+  .then(data => {
+    if(data){
+      currentName = data.name;
+      currentNumber = data.number;
+
+      document.getElementById("clientName").innerText = data.name;
+      document.getElementById("clientNumber").innerText = data.number;
+
+      document.getElementById("clientBox").style.display = "block";
+    } else {
+      alert("Client Not Found");
+    }
+  });
+}
+
+function makeCall(){
+  startTime = new Date().toLocaleTimeString();
+
+  let a = document.createElement("a");
+  a.href = "tel:" + currentNumber;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function submitCall(){
+
+  let endTime = new Date().toLocaleTimeString();
+  let feedback = document.getElementById("feedback").value;
+  let status = document.getElementById("status").value;
+
+  if(!feedback || !status){
+    alert("Select Feedback & Status");
+    return;
+  }
+
+  fetch(scriptURL, {
+    method: "POST",
+    body: JSON.stringify({
+      name: currentName,
+      number: currentNumber,
+      startTime: startTime,
+      endTime: endTime,
+      feedback: feedback,
+      callStatus: status
+    })
+  })
+  .then(res => res.text())
+  .then(response => {
+    alert("Call Saved");
+
+    document.getElementById("clientBox").style.display = "none";
+    document.getElementById("clientCode").value = "";
+  });
+
+}
+
+</script>
+
+</body>
+</html>
